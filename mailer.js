@@ -18,11 +18,12 @@ const fmtTime = (iso) => new Date(iso).toLocaleString('en-GB', {
 function message(order) {
   const when = fmtTime(order.requested_time);
   const pickup = order.fulfilment === 'pickup';
+  const asked = order.fulfilment !== '';
   switch (order.status) {
     case 'Received':
       return {
         subject: `We received your order #${order.id}`,
-        intro: `Thank you for your order! We will have it ready for ${pickup ? 'pickup' : 'delivery'} on ${when}.`,
+        intro: `Thank you for your order! We will have it ready ${asked ? `for ${pickup ? 'pickup' : 'delivery'} ` : ''}on ${when}.`,
       };
     case 'Cancelled':
       return {
@@ -32,7 +33,7 @@ function message(order) {
     case 'Ready':
       return {
         subject: `Your order #${order.id} is ready`,
-        intro: pickup ? `Your food is ready for pickup. See you soon!` : `Your food is ready and will be on its way to you shortly.`,
+        intro: !asked ? `Your food is ready!` : pickup ? `Your food is ready for pickup. See you soon!` : `Your food is ready and will be on its way to you shortly.`,
       };
     default:
       return null; // no email for other statuses
@@ -53,7 +54,7 @@ async function sendOrderEmail(order, { restaurant, statusUrl }) {
       <table style="width:100%;border-collapse:collapse;margin:16px 0">
         ${items.map((i) => `<tr><td style="padding:4px 0">${i.qty} × ${esc(i.name)}</td></tr>`).join('')}
       </table>
-      <p>${order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery to ' + esc(order.address)} · ${fmtTime(order.requested_time)}</p>
+      <p>${order.fulfilment === 'pickup' ? 'Pickup · ' : order.fulfilment === 'delivery' ? 'Delivery to ' + esc(order.address) + ' · ' : ''}${fmtTime(order.requested_time)}</p>
       <p><a href="${esc(statusUrl)}" style="display:inline-block;background:#c0562b;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Follow your order</a></p>
       <p style="font-size:13px;color:#555">Or open this link: <a href="${esc(statusUrl)}" style="color:#c0562b">${esc(statusUrl)}</a></p>
       <p style="color:#888;font-size:12px">Order #${order.id}</p>

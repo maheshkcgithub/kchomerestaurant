@@ -62,8 +62,9 @@
             <strong>${fmtTime(o.requested_time)}</strong>
           </div>
           <div class="muted">
-            ${o.fulfilment === 'delivery' ? '🚗 Delivery: ' + esc(o.address) : '🏠 Pickup'}
-            ${o.phone ? ` · 📞 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}${o.email ? ` · ✉️ ${esc(o.email)}` : ''}
+            ${[o.fulfilment === 'delivery' ? '🚗 Delivery: ' + esc(o.address) : o.fulfilment === 'pickup' ? '🏠 Pickup' : '',
+               o.phone ? `📞 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : '',
+               o.email ? `✉️ ${esc(o.email)}` : ''].filter(Boolean).join(' · ')}
           </div>
           <ul>${o.items.map((i) => `<li>${i.qty} × ${esc(i.name)}</li>`).join('')}</ul>
           ${o.status === 'Received' ? `

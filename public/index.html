@@ -13,7 +13,7 @@
       <p class="hero-kicker" id="kicker">Home kitchen · Order online</p>
       <h1 id="title">&nbsp;</h1>
       <p class="tagline" id="tagline">Home-cooked food, made fresh to order.</p>
-      <div class="hero-pills">
+      <div class="hero-pills" id="heroPills">
         <span>🏠 Pickup</span><span>🚗 Delivery</span>
       </div>
     </div>
@@ -35,6 +35,7 @@
       <label for="email">Email <span class="muted">(for order updates)</span></label>
       <input id="email" type="email" required autocomplete="email">
 
+      <div id="fulfilmentBox">
       <label>Pickup or delivery</label>
       <div class="segmented">
         <label><input type="radio" name="fulfilment" value="pickup" checked> 🏠 Pickup</label>
@@ -44,6 +45,7 @@
       <div id="addressBox" hidden>
         <label for="address">Delivery address</label>
         <textarea id="address" rows="2" autocomplete="street-address"></textarea>
+      </div>
       </div>
 
       <label for="time">When do you want it?</label>
@@ -76,10 +78,18 @@
   <script>
     const cart = {}; // id -> qty
     let menu = [];
+    let askFulfilment = true;
     const $ = (id) => document.getElementById(id);
 
     api('/api/info').then((i) => {
       $('title').textContent = i.name;
+      if (!i.fulfilment) {
+        askFulfilment = false;
+        $('heroPills').hidden = true;
+        $('fulfilmentBox').hidden = true;
+        $('addressBox').hidden = true;
+        $('address').required = false;
+      }
       document.title = i.name;
       if (i.theme === 'christmas') {
         document.body.classList.add('theme-xmas');
@@ -207,7 +217,7 @@
           body: {
             name: $('name').value,
             email: $('email').value,
-            fulfilment: fulfilment(),
+            fulfilment: askFulfilment ? fulfilment() : '',
             address: $('address').value,
             requestedTime: new Date($('time').value).toISOString(),
             items: Object.entries(cart).map(([id, qty]) => ({ id: Number(id), qty })),

@@ -77,9 +77,14 @@ function menuQuery(category) {
              name`, category ? [category] : []);
 }
 
+// No pickup/delivery choice while the main page shows only Julbord.
+async function askFulfilment() {
+  return (await activeCategory()).toLowerCase() !== 'julbord';
+}
+
 app.get('/api/info', ah(async (req, res) => {
   const { theme } = await getSettings();
-  res.json({ name: RESTAURANT_NAME, theme });
+  res.json({ name: RESTAURANT_NAME, theme, fulfilment: await askFulfilment() });
 }));
 
 app.get('/api/menu', ah(async (req, res) => {
@@ -93,8 +98,9 @@ app.post('/api/orders', ah(async (req, res) => {
   const mail = String(email || '').trim();
   if (!mail) return res.status(400).json({ error: 'Please enter your email address.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return res.status(400).json({ error: 'Please check your email address.' });
-  if (!['pickup', 'delivery'].includes(fulfilment)) return res.status(400).json({ error: 'Choose pickup or delivery.' });
-  if (fulfilment === 'delivery' && !address?.trim()) return res.status(400).json({ error: 'Address is required for delivery.' });
+  const withFulfilment = await askFulfilment();
+  if (withFulfilment && !['pickup', 'delivery'].includes(fulfilment)) return res.status(400).json({ error: 'Choose pickup or delivery.' });
+  if (withFulfilment && fulfilment === 'delivery' && !address?.trim()) return res.status(400).json({ error: 'Address is required for delivery.' });
 
   const when = new Date(requestedTime);
   if (isNaN(when)) return res.status(400).json({ error: 'Choose a valid time.' });
@@ -118,7 +124,7 @@ app.post('/api/orders', ah(async (req, res) => {
 
   await db.run(`INSERT INTO orders (code, status, customer_name, phone, email, fulfilment, address, requested_time, items, total)
               VALUES (?, 'Received', ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [code, name.trim(), '', mail, fulfilment, fulfilment === 'delivery' ? address.trim() : '',
+    [code, name.trim(), '', mail, withFulfilment ? fulfilment : '', withFulfilment && fulfilment === 'delivery' ? address.trim() : '',
          when.toISOString(), JSON.stringify(lines), 0]); // prices are not used; total kept at 0
 
   res.status(201).json({ code });

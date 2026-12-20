@@ -38,7 +38,7 @@ async function setup() {
       customer_name  TEXT    NOT NULL,
       phone          TEXT    NOT NULL,
       email          TEXT    NOT NULL DEFAULT '',
-      fulfilment     TEXT    NOT NULL,        -- 'pickup' | 'delivery'
+      fulfilment     TEXT    NOT NULL,        -- 'pickup' | 'delivery' | '' (not asked)
       address        TEXT    NOT NULL DEFAULT '',
       requested_time TEXT    NOT NULL,        -- ISO timestamp
       items          TEXT    NOT NULL,        -- JSON: [{name, price, qty}]
