@@ -10,9 +10,9 @@
 <body class="customer">
   <section class="hero">
     <div class="hero-inner">
-      <p class="hero-kicker">Home kitchen · Order online</p>
+      <p class="hero-kicker" id="kicker">Home kitchen · Order online</p>
       <h1 id="title">&nbsp;</h1>
-      <p class="tagline">Home-cooked food, made fresh to order.</p>
+      <p class="tagline" id="tagline">Home-cooked food, made fresh to order.</p>
       <div class="hero-pills">
         <span>🏠 Pickup</span><span>🚗 Delivery</span>
       </div>
@@ -78,12 +78,20 @@
     let menu = [];
     const $ = (id) => document.getElementById(id);
 
-    // Banner photo: shown only if public/img/hero.jpg exists.
-    const heroImg = new Image();
-    heroImg.onload = () => { document.querySelector('.hero').classList.add('has-photo'); $('photoCredit').hidden = false; };
-    heroImg.src = '/static/img/hero.jpg';
-
-    api('/api/info').then((i) => { $('title').textContent = i.name; document.title = i.name; });
+    api('/api/info').then((i) => {
+      $('title').textContent = i.name;
+      document.title = i.name;
+      if (i.theme === 'christmas') {
+        document.body.classList.add('theme-xmas');
+        $('kicker').textContent = 'God Jul · Order online';
+        $('tagline').textContent = 'A home-cooked julbord, made fresh to order.';
+      } else {
+        // Banner photo: shown only if public/img/hero.jpg exists.
+        const heroImg = new Image();
+        heroImg.onload = () => { document.querySelector('.hero').classList.add('has-photo'); $('photoCredit').hidden = false; };
+        heroImg.src = '/static/img/hero.jpg';
+      }
+    });
 
     function dishAction(m) {
       if (m.sold_out) return '<span class="sold-tag">Sold out</span>';

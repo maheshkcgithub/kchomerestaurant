@@ -51,15 +51,39 @@ app.get('/kitchen/menu', kitchenAuth, page('menu-admin.html'));
 app.use('/static', express.static(path.join(__dirname, 'public')));
 
 // ---------- Public API ----------
-app.get('/api/info', (req, res) => res.json({ name: RESTAURANT_NAME }));
+// ---------- Main page settings ----------
+const THEMES = ['normal', 'christmas'];
 
-app.get('/api/menu', ah(async (req, res) => {
-  // Categories and sub-categories appear in the order they were first created.
-  res.json(await db.all(`SELECT * FROM menu_items
+async function getSettings() {
+  const rows = await db.all('SELECT key, value FROM settings');
+  return { featuredCategory: '', theme: 'normal', ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+}
+
+// The one category customers see, or '' for all. Falls back to all if that category has no dishes.
+async function activeCategory() {
+  const { featuredCategory } = await getSettings();
+  if (!featuredCategory) return '';
+  const found = await db.get('SELECT 1 AS x FROM menu_items WHERE category = ? LIMIT 1', [featuredCategory]);
+  return found ? featuredCategory : '';
+}
+
+// Categories and sub-categories appear in the order they were first created.
+function menuQuery(category) {
+  return db.all(`SELECT * FROM menu_items
+    ${category ? 'WHERE category = ?' : ''}
     ORDER BY (SELECT MIN(id) FROM menu_items m2 WHERE m2.category = menu_items.category),
              subcategory != '',
              (SELECT MIN(id) FROM menu_items m3 WHERE m3.category = menu_items.category AND m3.subcategory = menu_items.subcategory),
-             name`));
+             name`, category ? [category] : []);
+}
+
+app.get('/api/info', ah(async (req, res) => {
+  const { theme } = await getSettings();
+  res.json({ name: RESTAURANT_NAME, theme });
+}));
+
+app.get('/api/menu', ah(async (req, res) => {
+  res.json(await menuQuery(await activeCategory()));
 }));
 
 app.post('/api/orders', ah(async (req, res) => {
@@ -80,12 +104,14 @@ app.post('/api/orders', ah(async (req, res) => {
 
   // Look up each dish on the server (name, sold out).
   const lines = [];
+  const onlyCategory = await activeCategory();
   for (const { id, qty } of items) {
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid item in cart.' });
     const item = await db.get('SELECT * FROM menu_items WHERE id = ?', [id]);
     const n = Number(qty);
     if (!item || !Number.isInteger(n) || n < 1 || n > 50) return res.status(400).json({ error: 'Invalid item in cart.' });
     if (item.sold_out) return res.status(400).json({ error: `Sorry, ${item.name} is sold out.` });
+    if (onlyCategory && item.category !== onlyCategory) return res.status(400).json({ error: `Sorry, ${item.name} is not on the menu right now.` });
     lines.push({ name: item.name, qty: n });
   }
   const code = crypto.randomBytes(6).toString('hex');
@@ -131,6 +157,19 @@ app.patch('/kitchen/api/orders/:id', ah(async (req, res) => {
     const result = await db.run('UPDATE orders SET status = ? WHERE id = ? AND status != ?', [status, req.params.id, status]);
     if (result.rowsAffected) emailCustomer(req, 'id', req.params.id).catch((err) => console.error(err));
   }
+  res.json({ ok: true });
+}));
+
+// The Edit menu page sees every dish, plus the main page settings.
+app.get('/kitchen/api/menu', ah(async (req, res) => res.json(await menuQuery(''))));
+app.get('/kitchen/api/settings', ah(async (req, res) => res.json(await getSettings())));
+
+app.put('/kitchen/api/settings', ah(async (req, res) => {
+  const featuredCategory = String(req.body?.featuredCategory || '').trim();
+  const theme = req.body?.theme;
+  if (!THEMES.includes(theme)) return res.status(400).json({ error: 'Invalid look.' });
+  await db.run(`INSERT INTO settings (key, value) VALUES ('featuredCategory', ?), ('theme', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [featuredCategory, theme]);
   res.json({ ok: true });
 }));
 

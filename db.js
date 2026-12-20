@@ -74,6 +74,9 @@ async function setup() {
     "UPDATE orders SET status = 'Ready' WHERE status = 'Done'",
     "UPDATE orders SET status = 'Cancelled' WHERE status = 'Rejected'",
   ], 'write');
+
+  // Main page settings (which category to show, normal or Christmas look).
+  await client.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 }
 db.ready = setup();
 

@@ -7,7 +7,7 @@ A small online ordering app for a home restaurant.
 | `/` | Customers | Menu by category, cart, checkout (name, phone, pickup/delivery, time) |
 | `/order/<code>` | Customers | Live order status (auto-refreshes) |
 | `/kitchen` | Kitchen (password) | Tabs for Received / Ready / Cancelled orders, sound on new orders |
-| `/kitchen/menu` | Kitchen (password) | Add / edit / delete dishes, mark sold out. Optional sub-category. No prices are used anywhere |
+| `/kitchen/menu` | Kitchen (password) | Add / edit / delete dishes, mark sold out. Optional sub-category. No prices are used anywhere. The **Main page** box chooses which category customers see (e.g. only *Julbord*) and the look (Normal or Christmas 🎄) |
 
 Order statuses: **Received → Ready**, or **Cancelled**.
 

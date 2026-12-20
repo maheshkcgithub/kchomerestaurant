@@ -99,3 +99,50 @@ body.customer { background: var(--c-bg); color: var(--c-text); padding-bottom: 9
 }
 .site-footer { max-width: 760px; margin: 0 auto; padding: 8px 16px 24px; font-size: .75rem; color: var(--c-muted); text-align: center; }
 .site-footer a { color: inherit; }
+
+/* ================= Christmas look (Edit menu → Look: Christmas) ================= */
+body.customer.theme-xmas {
+  --c-bg: #f8f3ea; --c-text: #23180f; --c-muted: #6f5f52; --c-line: #eadfcd; --c-card: #fff; --c-input-bg: #fff;
+  --c-accent: #b3202a; --c-accent-text: #b3202a; --c-on-accent: #fff; --c-price: #b3202a;
+  --c-hero-bg: radial-gradient(ellipse at 50% 0%, #2c6e4f 0%, #174a33 45%, #0d2e20 100%); --c-hero-text: #fff8ec;
+  --c-pill-bg: rgba(255,255,255,.12); --c-pill-text: #fff8ec;
+  --c-nav-bg: rgba(248,243,234,.95); --c-chip-bg: #fff; --c-chip-text: #b3202a; --c-chip-border: #eadfcd;
+  --c-bar-bg: #174a33; --c-bar-text: #fff; --c-bar-btn: #b3202a; --c-bar-btn-text: #fff;
+  background-image: radial-gradient(rgba(179,32,42,.05) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+}
+/* Banner: dark green with falling snow and a string of lights along the bottom */
+.theme-xmas .hero { position: relative; overflow: hidden; padding-bottom: 64px; }
+.theme-xmas .hero-inner { position: relative; z-index: 1; }
+.theme-xmas .hero-kicker { color: #e8c368; opacity: 1; }
+.theme-xmas .hero h1 { text-shadow: 0 2px 18px rgba(232,195,104,.35); }
+.theme-xmas .hero::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -200px; bottom: 0; pointer-events: none; opacity: .85;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(3px 3px at 80px 120px, rgba(255,255,255,.9), transparent),
+    radial-gradient(2px 2px at 150px 60px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 200px 160px, #fff, transparent),
+    radial-gradient(2.5px 2.5px at 260px 90px, rgba(255,255,255,.8), transparent),
+    radial-gradient(2px 2px at 120px 180px, rgba(255,255,255,.7), transparent);
+  background-size: 300px 200px;
+  animation: xmas-snow 14s linear infinite;
+}
+.theme-xmas .hero::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 14px; height: 14px; pointer-events: none;
+  background:
+    radial-gradient(circle, #f6c453 0 4px, transparent 5px) 0 0 / 102px 14px repeat-x,
+    radial-gradient(circle, #ff5a5f 0 4px, transparent 5px) 34px 0 / 102px 14px repeat-x,
+    radial-gradient(circle, #7fd39b 0 4px, transparent 5px) 68px 0 / 102px 14px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255,220,120,.7));
+}
+@keyframes xmas-snow { from { transform: translateY(0); } to { transform: translateY(200px); } }
+@media (prefers-reduced-motion: reduce) { .theme-xmas .hero::before { animation: none; } }
+/* Headings and cards */
+.theme-xmas .cat h2::after { background: linear-gradient(90deg, #b3202a 50%, #1e6b47 50%); width: 56px; }
+.theme-xmas .subcat { color: #1e6b47; }
+.theme-xmas .subcat::before { content: '❄ '; color: #c9a24a; }
+.theme-xmas .dish { border: 1px solid #ecdcc3; border-left: 4px solid #b3202a; box-shadow: 0 2px 10px rgba(80,40,10,.06); }
+.theme-xmas .add-btn { background: #fff !important; color: #b3202a !important; border: 1.5px solid #b3202a !important; }
+.theme-xmas .checkout { border-top: 4px solid #1e6b47; }
+.theme-xmas .site-footer::before { content: 'God Jul & Gott Nytt År ✦'; display: block; font-family: var(--c-display); font-size: 1rem; color: #1e6b47; margin-bottom: 6px; }

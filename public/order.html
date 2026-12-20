@@ -17,6 +17,7 @@
   <script src="/static/common.js"></script>
   <script>
     const code = location.pathname.split('/').pop();
+    api('/api/info').then((i) => { if (i.theme === 'christmas') document.body.classList.add('theme-xmas'); });
     const messages = {
       Received: 'We have received your order and are preparing it.',
       Ready: 'Your order is ready!',

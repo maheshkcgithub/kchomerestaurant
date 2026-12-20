@@ -9,6 +9,21 @@
 <body>
   <header><h1>Edit menu</h1><a href="/kitchen">← Kitchen</a></header>
   <main>
+    <form id="settings" class="card">
+      <h2 style="margin-top:0">Main page</h2>
+      <label for="featuredCategory">Show on main page</label>
+      <select id="featuredCategory"><option value="">All categories</option></select>
+      <label for="theme">Look</label>
+      <select id="theme">
+        <option value="normal">Normal</option>
+        <option value="christmas">Christmas 🎄</option>
+      </select>
+      <div class="actions">
+        <button type="submit">Save</button>
+        <span id="settingsSaved" class="muted" hidden>Saved ✓</span>
+      </div>
+    </form>
+
     <form id="form" class="card">
       <h2 id="formTitle" style="margin-top:0">Add dish</h2>
       <input type="hidden" id="id">
@@ -37,8 +52,9 @@
     let items = [];
 
     async function load() {
-      items = await api('/api/menu');
+      items = await api('/kitchen/api/menu');
       const cats = [...new Set(items.map((m) => m.category))];
+      fillCategoryChoice(cats);
       document.getElementById('categories').innerHTML = cats.map((c) => `<option value="${esc(c)}">`).join('');
       updateSubcategoryList();
       const subsOf = (cat) => [...new Set(items.filter((m) => m.category === cat).map((m) => m.subcategory))];
@@ -130,7 +146,29 @@
       }
     };
 
-    load();
+    // ---- Main page settings ----
+    let settings = { featuredCategory: '', theme: 'normal' };
+
+    function fillCategoryChoice(cats) {
+      const all = [...new Set([...cats, settings.featuredCategory].filter(Boolean))];
+      field('featuredCategory').innerHTML = '<option value="">All categories</option>' +
+        all.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      field('featuredCategory').value = settings.featuredCategory;
+    }
+
+    document.getElementById('settings').onsubmit = async (e) => {
+      e.preventDefault();
+      settings = { featuredCategory: field('featuredCategory').value, theme: field('theme').value };
+      await api('/kitchen/api/settings', { method: 'PUT', body: settings }).catch((ex) => alert(ex.message));
+      field('settingsSaved').hidden = false;
+      setTimeout(() => { field('settingsSaved').hidden = true; }, 2500);
+    };
+
+    api('/kitchen/api/settings').then((s) => {
+      settings = s;
+      field('theme').value = s.theme;
+      load();
+    });
   </script>
 </body>
 </html>
