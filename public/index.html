@@ -28,7 +28,6 @@
       <button type="button" class="link-btn" id="backBtn">← Back to menu</button>
       <h2>Your order</h2>
       <table id="orderLines"></table>
-      <p class="checkout-total">Total <span id="total"></span></p>
 
       <label for="name">Name</label>
       <input id="name" required autocomplete="name">
@@ -67,8 +66,7 @@
   <div id="cart" class="cart-bar" hidden>
     <div class="cart-bar-inner">
       <div>
-        <div class="cart-count" id="cartCount"></div>
-        <div class="cart-total" id="cartTotal"></div>
+        <div class="cart-total" id="cartCount"></div>
       </div>
       <button id="checkoutBtn">View order →</button>
     </div>
@@ -89,7 +87,6 @@
 
     function dishAction(m) {
       if (m.sold_out) return '<span class="sold-tag">Sold out</span>';
-      if (m.price === null) return ''; // no price: information only
       const q = cart[m.id] || 0;
       if (!q) return `<button class="add-btn" onclick="change(${m.id}, 1)">Add +</button>`;
       return `<div class="qty">
@@ -112,11 +109,10 @@
       $('catNav').innerHTML = cats.map((c, i) => `<a href="#cat-${i}">${esc(c)}</a>`).join('');
 
       const dish = (m) => `
-        <article class="dish ${m.sold_out ? 'soldout' : ''} ${m.price === null ? 'info-only' : ''}">
+        <article class="dish ${m.sold_out ? 'soldout' : ''}">
           <div class="dish-info">
             <div class="dish-head">
               <span class="dish-name">${esc(m.name)}</span>
-              ${m.price === null ? '' : `<span class="dish-leader"></span><span class="dish-price">${kr(m.price)}</span>`}
             </div>
             ${m.description ? `<p class="dish-desc">${esc(m.description)}</p>` : ''}
           </div>
@@ -153,13 +149,10 @@
     function renderCart() {
       const lines = cartLines();
       const count = lines.reduce((s, l) => s + l.qty, 0);
-      const total = lines.reduce((s, l) => s + l.qty * l.item.price, 0);
       $('cart').hidden = count === 0 || !$('checkout').hidden;
       $('cartCount').textContent = `${count} item${count === 1 ? '' : 's'}`;
-      $('cartTotal').textContent = kr(total);
       $('orderLines').innerHTML = lines.map((l) =>
-        `<tr><td>${l.qty} × ${esc(l.item.name)}</td><td class="num">${kr(l.qty * l.item.price)}</td></tr>`).join('');
-      $('total').textContent = kr(total);
+        `<tr><td>${l.qty} × ${esc(l.item.name)}</td></tr>`).join('');
       if (count === 0) showMenu();
     }
 

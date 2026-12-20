@@ -68,10 +68,9 @@ body.customer { background: var(--c-bg); color: var(--c-text); padding-bottom: 9
 .add-btn { background: #fff !important; color: #c0562b !important; border: 1.5px solid #c0562b !important; }
 .cat h2::after { content: ''; display: block; width: 40px; height: 3px; background: #e07a45; border-radius: 2px; margin-top: 6px; }
 
-/* ---- sub-categories and info-only dishes ---- */
+/* ---- sub-categories ---- */
 .subcat { font-family: var(--c-display); font-size: 1.1rem; font-weight: 600; color: var(--c-muted); margin: 18px 0 10px; }
 .dishes + .subcat { margin-top: 22px; }
-.dish.info-only .dish-action { min-width: 0; }
 
 /* ---- order status page ---- */
 .customer header { background: var(--c-hero-bg); padding: 18px 16px; }

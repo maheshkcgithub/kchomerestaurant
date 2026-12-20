@@ -38,9 +38,8 @@
           </div>
           <div class="card">
             <table>
-              ${o.items.map((i) => `<tr><td>${i.qty} × ${esc(i.name)}</td><td style="text-align:right">${kr(i.qty * i.price)}</td></tr>`).join('')}
+              ${o.items.map((i) => `<tr><td>${i.qty} × ${esc(i.name)}</td></tr>`).join('')}
             </table>
-            <p><strong>Total: ${kr(o.total)}</strong></p>
           </div>
           `;
       } catch (e) {

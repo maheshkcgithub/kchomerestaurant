@@ -78,7 +78,7 @@ app.post('/api/orders', ah(async (req, res) => {
 
   if (!Array.isArray(items) || items.length === 0) return res.status(400).json({ error: 'Your cart is empty.' });
 
-  // Look up prices on the server so the client can't change them.
+  // Look up each dish on the server (name, sold out).
   const lines = [];
   for (const { id, qty } of items) {
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid item in cart.' });
@@ -86,16 +86,14 @@ app.post('/api/orders', ah(async (req, res) => {
     const n = Number(qty);
     if (!item || !Number.isInteger(n) || n < 1 || n > 50) return res.status(400).json({ error: 'Invalid item in cart.' });
     if (item.sold_out) return res.status(400).json({ error: `Sorry, ${item.name} is sold out.` });
-    if (item.price === null) return res.status(400).json({ error: `${item.name} can't be ordered online.` });
-    lines.push({ name: item.name, price: item.price, qty: n });
+    lines.push({ name: item.name, qty: n });
   }
-  const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
   const code = crypto.randomBytes(6).toString('hex');
 
   await db.run(`INSERT INTO orders (code, status, customer_name, phone, email, fulfilment, address, requested_time, items, total)
               VALUES (?, 'Received', ?, ?, ?, ?, ?, ?, ?, ?)`,
     [code, name.trim(), '', mail, fulfilment, fulfilment === 'delivery' ? address.trim() : '',
-         when.toISOString(), JSON.stringify(lines), total]);
+         when.toISOString(), JSON.stringify(lines), 0]); // prices are not used; total kept at 0
 
   res.status(201).json({ code });
   emailCustomer(req, 'code', code).catch((err) => console.error(err));
@@ -106,7 +104,7 @@ app.get('/api/orders/:code', ah(async (req, res) => {
   if (!o) return res.status(404).json({ error: 'Order not found.' });
   res.json({
     id: o.id, status: o.status, fulfilment: o.fulfilment,
-    requestedTime: o.requested_time, items: JSON.parse(o.items), total: o.total,
+    requestedTime: o.requested_time, items: JSON.parse(o.items),
     restaurant: RESTAURANT_NAME,
   });
 }));
@@ -139,14 +137,8 @@ app.patch('/kitchen/api/orders/:id', ah(async (req, res) => {
 function readMenuItem(body) {
   const name = String(body.name || '').trim();
   if (!name) return { error: 'Name is required.' };
-  // Blank price = information only (shown on the menu, can't be ordered).
-  let price = null;
-  if (body.price !== null && body.price !== undefined && String(body.price).trim() !== '') {
-    price = Number(body.price);
-    if (!Number.isInteger(price) || price < 0) return { error: 'Price must be a whole number of kronor, or blank.' };
-  }
   return {
-    name, price,
+    name,
     description: String(body.description || '').trim(),
     category: String(body.category || '').trim() || 'Other',
     subcategory: String(body.subcategory || '').trim(),
@@ -157,16 +149,16 @@ function readMenuItem(body) {
 app.post('/kitchen/api/menu', ah(async (req, res) => {
   const m = readMenuItem(req.body || {});
   if (m.error) return res.status(400).json(m);
-  await db.run('INSERT INTO menu_items (name, description, price, category, subcategory, sold_out) VALUES (?, ?, ?, ?, ?, ?)',
-    [m.name, m.description, m.price, m.category, m.subcategory, m.sold_out]);
+  await db.run('INSERT INTO menu_items (name, description, category, subcategory, sold_out) VALUES (?, ?, ?, ?, ?)',
+    [m.name, m.description, m.category, m.subcategory, m.sold_out]);
   res.status(201).json({ ok: true });
 }));
 
 app.put('/kitchen/api/menu/:id', ah(async (req, res) => {
   const m = readMenuItem(req.body || {});
   if (m.error) return res.status(400).json(m);
-  await db.run('UPDATE menu_items SET name = ?, description = ?, price = ?, category = ?, subcategory = ?, sold_out = ? WHERE id = ?',
-    [m.name, m.description, m.price, m.category, m.subcategory, m.sold_out, req.params.id]);
+  await db.run('UPDATE menu_items SET name = ?, description = ?, category = ?, subcategory = ?, sold_out = ? WHERE id = ?',
+    [m.name, m.description, m.category, m.subcategory, m.sold_out, req.params.id]);
   res.json({ ok: true });
 }));
 

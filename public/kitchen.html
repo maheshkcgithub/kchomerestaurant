@@ -66,7 +66,6 @@
             ${o.phone ? ` · 📞 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}${o.email ? ` · ✉️ ${esc(o.email)}` : ''}
           </div>
           <ul>${o.items.map((i) => `<li>${i.qty} × ${esc(i.name)}</li>`).join('')}</ul>
-          <div><strong>${kr(o.total)}</strong></div>
           ${o.status === 'Received' ? `
           <div class="actions">
             <button onclick="update(${o.id}, {status: 'Ready'})">✓ Ready</button>

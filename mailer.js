@@ -51,8 +51,7 @@ async function sendOrderEmail(order, { restaurant, statusUrl }) {
       <p>Hi ${esc(order.customer_name)},</p>
       <p>${msg.intro}</p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0">
-        ${items.map((i) => `<tr><td style="padding:4px 0">${i.qty} × ${esc(i.name)}</td><td style="text-align:right">${i.qty * i.price} kr</td></tr>`).join('')}
-        <tr><td style="padding-top:8px;border-top:1px solid #ddd"><b>Total</b></td><td style="text-align:right;padding-top:8px;border-top:1px solid #ddd"><b>${order.total} kr</b></td></tr>
+        ${items.map((i) => `<tr><td style="padding:4px 0">${i.qty} × ${esc(i.name)}</td></tr>`).join('')}
       </table>
       <p>${order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery to ' + esc(order.address)} · ${fmtTime(order.requested_time)}</p>
       <p><a href="${esc(statusUrl)}" style="display:inline-block;background:#c0562b;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Follow your order</a></p>
