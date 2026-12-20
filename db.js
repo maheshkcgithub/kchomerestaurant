@@ -19,16 +19,19 @@ const db = {
   run: (sql, args = []) => client.execute({ sql, args }),
 };
 
+const menuTable = (name) => `CREATE TABLE IF NOT EXISTS ${name} (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT    NOT NULL,
+  description TEXT    NOT NULL DEFAULT '',
+  price       INTEGER,                   -- whole kronor; NULL = no price (shown as info, can't be ordered)
+  category    TEXT    NOT NULL DEFAULT 'Other',
+  subcategory TEXT    NOT NULL DEFAULT '', -- optional
+  sold_out    INTEGER NOT NULL DEFAULT 0
+)`;
+
 async function setup() {
   await client.batch([
-    `CREATE TABLE IF NOT EXISTS menu_items (
-      id          INTEGER PRIMARY KEY AUTOINCREMENT,
-      name        TEXT    NOT NULL,
-      description TEXT    NOT NULL DEFAULT '',
-      price       INTEGER NOT NULL,          -- whole kronor
-      category    TEXT    NOT NULL DEFAULT 'Other',
-      sold_out    INTEGER NOT NULL DEFAULT 0
-    )`,
+    menuTable('menu_items'),
     `CREATE TABLE IF NOT EXISTS orders (
       id             INTEGER PRIMARY KEY AUTOINCREMENT,
       code           TEXT    NOT NULL UNIQUE, -- random, used in the customer's status link
@@ -50,6 +53,19 @@ async function setup() {
   const cols = await db.all('PRAGMA table_info(orders)');
   if (!cols.some((c) => c.name === 'email')) {
     await client.execute("ALTER TABLE orders ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+  }
+
+  // Menus from before sub-categories and blank prices: rebuild the table (keeps all dishes and ids).
+  const menuCols = await db.all('PRAGMA table_info(menu_items)');
+  const hasSub = menuCols.some((c) => c.name === 'subcategory');
+  if (!hasSub || menuCols.find((c) => c.name === 'price').notnull) {
+    const cols = 'id, name, description, price, category, sold_out' + (hasSub ? ', subcategory' : '');
+    await client.batch([
+      menuTable('menu_items_new'),
+      `INSERT INTO menu_items_new (${cols}) SELECT ${cols} FROM menu_items`,
+      'DROP TABLE menu_items',
+      'ALTER TABLE menu_items_new RENAME TO menu_items',
+    ], 'write');
   }
 
   // Orders from before the statuses were simplified to Received / Ready / Cancelled.

@@ -89,6 +89,7 @@
 
     function dishAction(m) {
       if (m.sold_out) return '<span class="sold-tag">Sold out</span>';
+      if (m.price === null) return ''; // no price: information only
       const q = cart[m.id] || 0;
       if (!q) return `<button class="add-btn" onclick="change(${m.id}, 1)">Add +</button>`;
       return `<div class="qty">
@@ -110,23 +111,31 @@
       $('catNav').hidden = cats.length < 2;
       $('catNav').innerHTML = cats.map((c, i) => `<a href="#cat-${i}">${esc(c)}</a>`).join('');
 
+      const dish = (m) => `
+        <article class="dish ${m.sold_out ? 'soldout' : ''} ${m.price === null ? 'info-only' : ''}">
+          <div class="dish-info">
+            <div class="dish-head">
+              <span class="dish-name">${esc(m.name)}</span>
+              ${m.price === null ? '' : `<span class="dish-leader"></span><span class="dish-price">${kr(m.price)}</span>`}
+            </div>
+            ${m.description ? `<p class="dish-desc">${esc(m.description)}</p>` : ''}
+          </div>
+          <div class="dish-action" id="a${m.id}">${dishAction(m)}</div>
+        </article>`;
+
+      // Inside a category: dishes without a sub-category first, then each sub-category with its own heading.
+      const groups = (items) => {
+        const bySub = {};
+        for (const m of items) (bySub[m.subcategory] ||= []).push(m);
+        return Object.entries(bySub).map(([sub, list]) => `
+          ${sub ? `<h3 class="subcat">${esc(sub)}</h3>` : ''}
+          <div class="dishes">${list.map(dish).join('')}</div>`).join('');
+      };
+
       el.innerHTML = cats.map((cat, i) => `
         <section class="cat" id="cat-${i}">
           <h2>${esc(cat)}</h2>
-          <div class="dishes">
-            ${byCategory[cat].map((m) => `
-              <article class="dish ${m.sold_out ? 'soldout' : ''}">
-                <div class="dish-info">
-                  <div class="dish-head">
-                    <span class="dish-name">${esc(m.name)}</span>
-                    <span class="dish-leader"></span>
-                    <span class="dish-price">${kr(m.price)}</span>
-                  </div>
-                  ${m.description ? `<p class="dish-desc">${esc(m.description)}</p>` : ''}
-                </div>
-                <div class="dish-action" id="a${m.id}">${dishAction(m)}</div>
-              </article>`).join('')}
-          </div>
+          ${groups(byCategory[cat])}
         </section>`).join('');
     }
 

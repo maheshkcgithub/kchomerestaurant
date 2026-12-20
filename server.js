@@ -54,8 +54,12 @@ app.use('/static', express.static(path.join(__dirname, 'public')));
 app.get('/api/info', (req, res) => res.json({ name: RESTAURANT_NAME }));
 
 app.get('/api/menu', ah(async (req, res) => {
+  // Categories and sub-categories appear in the order they were first created.
   res.json(await db.all(`SELECT * FROM menu_items
-    ORDER BY (SELECT MIN(id) FROM menu_items m2 WHERE m2.category = menu_items.category), name`));
+    ORDER BY (SELECT MIN(id) FROM menu_items m2 WHERE m2.category = menu_items.category),
+             subcategory != '',
+             (SELECT MIN(id) FROM menu_items m3 WHERE m3.category = menu_items.category AND m3.subcategory = menu_items.subcategory),
+             name`));
 }));
 
 app.post('/api/orders', ah(async (req, res) => {
@@ -82,6 +86,7 @@ app.post('/api/orders', ah(async (req, res) => {
     const n = Number(qty);
     if (!item || !Number.isInteger(n) || n < 1 || n > 50) return res.status(400).json({ error: 'Invalid item in cart.' });
     if (item.sold_out) return res.status(400).json({ error: `Sorry, ${item.name} is sold out.` });
+    if (item.price === null) return res.status(400).json({ error: `${item.name} can't be ordered online.` });
     lines.push({ name: item.name, price: item.price, qty: n });
   }
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
@@ -133,13 +138,18 @@ app.patch('/kitchen/api/orders/:id', ah(async (req, res) => {
 
 function readMenuItem(body) {
   const name = String(body.name || '').trim();
-  const price = Number(body.price);
   if (!name) return { error: 'Name is required.' };
-  if (!Number.isInteger(price) || price < 0) return { error: 'Price must be a whole number of kronor.' };
+  // Blank price = information only (shown on the menu, can't be ordered).
+  let price = null;
+  if (body.price !== null && body.price !== undefined && String(body.price).trim() !== '') {
+    price = Number(body.price);
+    if (!Number.isInteger(price) || price < 0) return { error: 'Price must be a whole number of kronor, or blank.' };
+  }
   return {
     name, price,
     description: String(body.description || '').trim(),
     category: String(body.category || '').trim() || 'Other',
+    subcategory: String(body.subcategory || '').trim(),
     sold_out: body.sold_out ? 1 : 0,
   };
 }
@@ -147,16 +157,16 @@ function readMenuItem(body) {
 app.post('/kitchen/api/menu', ah(async (req, res) => {
   const m = readMenuItem(req.body || {});
   if (m.error) return res.status(400).json(m);
-  await db.run('INSERT INTO menu_items (name, description, price, category, sold_out) VALUES (?, ?, ?, ?, ?)',
-    [m.name, m.description, m.price, m.category, m.sold_out]);
+  await db.run('INSERT INTO menu_items (name, description, price, category, subcategory, sold_out) VALUES (?, ?, ?, ?, ?, ?)',
+    [m.name, m.description, m.price, m.category, m.subcategory, m.sold_out]);
   res.status(201).json({ ok: true });
 }));
 
 app.put('/kitchen/api/menu/:id', ah(async (req, res) => {
   const m = readMenuItem(req.body || {});
   if (m.error) return res.status(400).json(m);
-  await db.run('UPDATE menu_items SET name = ?, description = ?, price = ?, category = ?, sold_out = ? WHERE id = ?',
-    [m.name, m.description, m.price, m.category, m.sold_out, req.params.id]);
+  await db.run('UPDATE menu_items SET name = ?, description = ?, price = ?, category = ?, subcategory = ?, sold_out = ? WHERE id = ?',
+    [m.name, m.description, m.price, m.category, m.subcategory, m.sold_out, req.params.id]);
   res.json({ ok: true });
 }));
 

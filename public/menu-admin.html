@@ -16,11 +16,14 @@
       <input id="name" required>
       <label for="description">Short description</label>
       <input id="description">
-      <label for="price">Price (kr)</label>
-      <input id="price" type="number" min="0" step="1" required>
+      <label for="price">Price (kr) <span class="muted">(leave blank for info only, can't be ordered)</span></label>
+      <input id="price" type="number" min="0" step="1">
       <label for="category">Category</label>
       <input id="category" list="categories" placeholder="e.g. Starters, Mains, Drinks">
       <datalist id="categories"></datalist>
+      <label for="subcategory">Sub-category <span class="muted">(optional)</span></label>
+      <input id="subcategory" list="subcategories" placeholder="e.g. Chicken, Vegetarian">
+      <datalist id="subcategories"></datalist>
       <div class="actions">
         <button type="submit">Save</button>
         <button type="button" class="secondary" id="cancelEdit" hidden>Cancel edit</button>
@@ -39,14 +42,18 @@
       items = await api('/api/menu');
       const cats = [...new Set(items.map((m) => m.category))];
       document.getElementById('categories').innerHTML = cats.map((c) => `<option value="${esc(c)}">`).join('');
+      updateSubcategoryList();
+      const subsOf = (cat) => [...new Set(items.filter((m) => m.category === cat).map((m) => m.subcategory))];
       document.getElementById('list').innerHTML = items.length === 0 ? '<p class="muted">No dishes yet. Add one above.</p>' :
         cats.map((cat) => `
           <h2>${esc(cat)}</h2>
-          ${items.filter((m) => m.category === cat).map((m) => `
+          ${subsOf(cat).map((sub) => `
+          ${sub ? `<h3 class="muted" style="margin:14px 0 8px">${esc(sub)}</h3>` : ''}
+          ${items.filter((m) => m.category === cat && m.subcategory === sub).map((m) => `
             <div class="card ${m.sold_out ? 'soldout' : ''}">
               <div class="row">
                 <div>
-                  <strong>${esc(m.name)}</strong> <span class="price">${kr(m.price)}</span>
+                  <strong>${esc(m.name)}</strong> <span class="price">${m.price === null ? '<span class="badge">No price · info only</span>' : kr(m.price)}</span>
                   ${m.sold_out ? '<span class="badge">Sold out</span>' : ''}
                   <div class="muted">${esc(m.description)}</div>
                 </div>
@@ -56,9 +63,17 @@
                   <button class="secondary" onclick="remove(${m.id})">Delete</button>
                 </div>
               </div>
-            </div>`).join('')}
+            </div>`).join('')}`).join('')}
         `).join('');
     }
+
+    // Suggest the sub-categories already used in the chosen category.
+    function updateSubcategoryList() {
+      const cat = field('category').value.trim();
+      const subs = [...new Set(items.filter((m) => m.category === cat && m.subcategory).map((m) => m.subcategory))];
+      document.getElementById('subcategories').innerHTML = subs.map((s) => `<option value="${esc(s)}">`).join('');
+    }
+    document.getElementById('category').addEventListener('input', updateSubcategoryList);
 
     function field(id) { return document.getElementById(id); }
 
@@ -74,8 +89,10 @@
       field('id').value = m.id;
       field('name').value = m.name;
       field('description').value = m.description;
-      field('price').value = m.price;
+      field('price').value = m.price ?? '';
       field('category').value = m.category;
+      field('subcategory').value = m.subcategory;
+      updateSubcategoryList();
       field('formTitle').textContent = 'Edit dish';
       field('cancelEdit').hidden = false;
       window.scrollTo(0, 0);
@@ -103,8 +120,9 @@
       const body = {
         name: field('name').value,
         description: field('description').value,
-        price: Number(field('price').value),
+        price: field('price').value,
         category: field('category').value,
+        subcategory: field('subcategory').value,
         sold_out: existing ? existing.sold_out : 0,
       };
       try {
